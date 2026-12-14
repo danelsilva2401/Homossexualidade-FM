@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#121528">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon-192.png">
+<title>Homosexualidade FM</title>
+<style>
+:root{--bg:#121528;--p1:#1a1e38;--p2:#232848;--tx:#e8eaf6;--mt:#8d93b8;--ac:#3dd6c6;--rd:#ff5c7a}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button{background:var(--p2);border:0;border-radius:10px;padding:9px 14px;cursor:pointer}
+button:hover{filter:brightness(1.25)} button:focus-visible,input:focus-visible{outline:2px solid var(--ac)}
+input{background:var(--p2);border:0;border-radius:10px;padding:11px 14px;width:100%}
+.hide{display:none!important}
+#login{height:100%;display:grid;place-content:center;gap:12px;width:min(340px,90%);margin:auto}
+#login h1{font-size:30px;letter-spacing:-1px} #login p{color:var(--mt)}
+#login .go{background:var(--ac);color:#06201d;font-weight:700}
+#err{color:var(--rd)}
+#app{height:100%;display:flex;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+#side{width:250px;background:var(--p1);padding:14px 10px;overflow:auto;flex-shrink:0}
+#side h2{font-size:13px;color:var(--mt);font-weight:600;margin:14px 6px 6px}
+.ch{display:block;width:100%;text-align:left;background:none;padding:8px 10px;border-radius:8px}
+.ch.on{background:var(--p2);color:var(--ac)}
+.who{padding:3px 10px 3px 26px;color:var(--mt);font-size:14px}
+#main{flex:1;display:flex;flex-direction:column;min-width:0}
+#top{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--p2);font-weight:600}
+#burger{display:none}
+#voice{background:#0c0e1d;padding:10px;flex:1;overflow:auto;display:flex;flex-direction:column}
+#texto{flex:1;display:flex;flex-direction:column;min-height:0}
+#callbar{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#0c0e1d;border-bottom:1px solid var(--p2)}#callbar span{flex:1;color:var(--ac)}
+#tiles{flex:1;align-content:start;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-bottom:10px}
+.tile{position:relative;background:var(--p1);border-radius:12px;aspect-ratio:16/9;overflow:hidden;display:grid;place-items:center}
+.tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.tile .av{width:56px;height:56px;border-radius:50%;background:var(--ac);color:#06201d;display:grid;place-items:center;font-size:24px;font-weight:700}
+.tile.vid .av{display:none} .tile.big{grid-column:1/-1;aspect-ratio:auto;height:55vh}
+.tile .nm{position:absolute;left:8px;bottom:6px;font-size:12px;background:#000a;padding:2px 8px;border-radius:6px;z-index:2}
+#ctrl{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#ctrl select{background:var(--p2);border:0;border-radius:10px;padding:9px 10px;color:var(--tx)}
+#ctrl .off{background:var(--rd)} #ctrl .live{background:var(--ac);color:#06201d}
+#msgs{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.m b{margin-right:8px} .m small{color:var(--mt)} .m div{white-space:pre-wrap;word-break:break-word}
+#form{padding:10px 14px}
+@media(max-width:720px){
+ #side{position:fixed;inset:0 auto 0 0;z-index:5;transform:translateX(-100%);transition:transform .2s;padding-top:calc(14px + env(safe-area-inset-top))}
+ #side.open{transform:none;box-shadow:0 0 0 100vmax #0008} #burger{display:block}
+ .tile.big{height:30vh}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+
+<form id="login">
+  <img src="icon.png" alt="" style="width:128px;height:128px;border-radius:28px;object-fit:cover;margin:0 auto 4px"><h1>Homosexualidade FM</h1><p>Texto, voz e tela com a galera.</p>
+  <input id="nome" placeholder="Seu nome" maxlength="24" required>
+  <input id="senha" placeholder="Código de convite (se houver)" type="password">
+  <button class="go">Entrar</button><a id="trocar" class="hide" href="#" style="color:var(--mt);font-size:13px">Trocar servidor</a><div id="err"></div>
+</form>
+
+<div id="app" class="hide">
+  <nav id="side"></nav>
+  <section id="main">
+    <div id="top"><button id="burger" aria-label="Menu">☰</button><span id="titulo"></span></div>
+    <div id="voice" class="hide">
+      <div id="tiles"></div>
+      <div id="ctrl">
+        <button id="bMic">Silenciar</button>
+        <button id="bCam">Câmera</button>
+        <select id="res" title="Resolução"><option value="360">360p</option><option value="480" selected>480p</option><option value="720">720p</option><option value="1080">1080p</option></select>
+        <select id="fps" title="Quadros por segundo"><option value="10">10 fps</option><option value="15">15 fps</option><option value="24" selected>24 fps</option><option value="30">30 fps</option><option value="60">60 fps</option></select>
+        <button id="bTela">Compartilhar tela</button>
+        <button id="bSair" class="off">Sair da sala</button>
+      </div>
+    </div>
+    <div id="callbar" class="hide"><span id="cbnome"></span><button id="cbVoltar">Voltar à call</button><button id="cbMic">Silenciar</button><button id="cbSair" class="off">Sair</button></div>
+    <div id="texto"><div id="msgs"></div>
+    <form id="form"><input id="txt" placeholder="Escreva uma mensagem" autocomplete="off"></form></div>
+  </section>
+</div>
+
+<script>
+const ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}];
+const $=s=>document.querySelector(s), esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let vista='texto',ws,eu,hist={},canaisTexto=[],salasVoz={},chAtual='geral',salaAtual=null;
+let mic=null,cam=null,tela=null,pcs={},senders={};
+
+// ---------- login / conexão ----------
+$('#nome').value=localStorage.nome||'';
+$('#senha').value=localStorage.senha||'';
+$('#login').onsubmit=e=>{e.preventDefault();localStorage.nome=$('#nome').value;localStorage.senha=$('#senha').value;conectar()};
+if(window.hfm){$('#trocar').classList.remove('hide');$('#trocar').onclick=e=>{e.preventDefault();hfm.trocarServidor()}}
+if(localStorage.nome)conectar();
+function conectar(){
+  ws=new WebSocket((location.protocol=='https:'?'wss://':'ws://')+location.host);
+  ws.onopen=()=>env({t:'oi',nome:$('#nome').value,senha:$('#senha').value});
+  ws.onclose=()=>{if(eu){$('#top').after(Object.assign(document.createElement('div'),{textContent:'Conexão perdida. Recarregue a página.',style:'padding:8px 16px;background:var(--rd)'}))}};
+  ws.onmessage=async ev=>{const m=JSON.parse(ev.data);
+    if(m.t=='erro')$('#err').textContent=m.msg;
+    else if(m.t=='init'){eu=m.id;hist=m.texto;canaisTexto=Object.keys(hist);salasVoz=m.v;
+      $('#login').classList.add('hide');$('#app').classList.remove('hide');menu();abrir('geral')}
+    else if(m.t=='msg'){hist[m.ch].push(m.msg);if(m.ch==chAtual)add(m.msg)}
+    else if(m.t=='voz'){salasVoz=m.v;menu();sincronizar()}
+    else if(m.t=='sig')recebeSig(m.de,m.d)};
+}
+const env=m=>ws.readyState==1&&ws.send(JSON.stringify(m));
+
+// ---------- menu e texto ----------
+function menu(){
+  let h='<h2>Canais de texto</h2>'+canaisTexto.map(c=>`<button class="ch ${c==chAtual?'on':''}" data-t="${c}"># ${c}</button>`).join('')+'<h2>Canais de voz</h2>';
+  for(const [s,l] of Object.entries(salasVoz))
+    h+=`<button class="ch ${s==salaAtual?'on':''}" data-v="${s}">🔊 ${s}</button>`+l.map(p=>`<div class="who">${esc(p.nome||'')}</div>`).join('');
+  $('#side').innerHTML=h;
+}
+$('#side').onclick=e=>{const b=e.target.closest('.ch');if(!b)return;
+  if(b.dataset.t)abrir(b.dataset.t);else entrarSala(b.dataset.v);$('#side').classList.remove('open')};
+$('#burger').onclick=()=>$('#side').classList.toggle('open');
+function abrir(c){chAtual=c;$('#msgs').innerHTML='';hist[c].forEach(add);mostra('texto');menu()}
+function mostra(v){vista=v;const naCall=!!salaAtual;
+  $('#voice').classList.toggle('hide',!(naCall&&v=='voz'));$('#texto').classList.toggle('hide',naCall&&v=='voz');
+  $('#callbar').classList.toggle('hide',!(naCall&&v=='texto'));$('#cbnome').textContent='🔊 '+salaAtual;
+  $('#titulo').textContent=naCall&&v=='voz'?'🔊 '+salaAtual:'# '+chAtual;
+  if(v=='texto'){const b=$('#msgs');b.scrollTop=b.scrollHeight}}
+$('#cbVoltar').onclick=()=>mostra('voz');$('#cbSair').onclick=()=>sair();
+function add(m){const d=document.createElement('div');d.className='m';
+  d.innerHTML=`<b style="color:hsl(${[...m.nome].reduce((a,c)=>a+c.charCodeAt(0),0)*47%360} 70% 70%)">${esc(m.nome)}</b><small>${new Date(m.ts).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</small><div>${esc(m.txt)}</div>`;
+  const box=$('#msgs'),fim=box.scrollTop+box.clientHeight>=box.scrollHeight-60;box.append(d);if(fim||m.nome==$('#nome').value)box.scrollTop=box.scrollHeight}
+$('#form').onsubmit=e=>{e.preventDefault();const t=$('#txt').value.trim();if(t){env({t:'msg',ch:chAtual,txt:t});$('#txt').value=''}};
+
+// ---------- voz / vídeo (WebRTC em malha: ideal para grupos de até ~6) ----------
+async function entrarSala(s){
+  if(salaAtual==s){mostra('voz');return} if(salaAtual)sair();
+  try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
+  catch{alert('Não consegui acessar o microfone. Libere a permissão no navegador.');return}
+  salaAtual=s;$('#bTela').classList.toggle('hide',!navigator.mediaDevices.getDisplayMedia);
+  tile('eu-mic',$('#nome').value+' (você)',null,true);env({t:'entrar',sala:s});menu();mostra('voz');
+}
+function sair(){
+  env({t:'sair'});Object.keys(pcs).forEach(fecha);
+  [mic,cam,tela].forEach(s=>s&&s.getTracks().forEach(t=>t.stop()));mic=cam=tela=null;
+  salaAtual=null;$('#tiles').innerHTML='';mostra('texto');
+  ['#bMic','#bCam','#bTela'].forEach(b=>$(b).classList.remove('off','live'));$('#bMic').textContent='Silenciar';$('#cbMic').textContent='Silenciar';$('#cbMic').classList.remove('off');menu();
+}
+function sincronizar(){
+  if(!salaAtual)return; const ids=(salasVoz[salaAtual]||[]).map(p=>p.id).filter(i=>i!=eu);
+  ids.forEach(i=>pcs[i]||criaPC(i)); Object.keys(pcs).forEach(i=>ids.includes(+i)||fecha(i));
+}
+const sig=(para,d)=>env({t:'sig',para,d});
+function criaPC(id){
+  const pc=new RTCPeerConnection({iceServers:ICE}),st={pc,fazendo:false,educado:eu>id,ignora:false};pcs[id]=st;senders[id]={};
+  const nome=(salasVoz[salaAtual]||[]).find(p=>p.id==id)?.nome||'Amigo';
+  [mic,cam,tela].forEach(s=>s&&s.getTracks().forEach(t=>{senders[id][t.id]=pc.addTrack(t,s);limita(senders[id][t.id],t)}));
+  pc.onnegotiationneeded=async()=>{try{st.fazendo=true;await pc.setLocalDescription();sig(id,{d:pc.localDescription})}finally{st.fazendo=false}};
+  pc.onicecandidate=e=>e.candidate&&sig(id,{c:e.candidate});
+  pc.ontrack=e=>{const s=e.streams[0];if(!s)return;
+    const t=tile(id+'-'+s.id,nome,s,false,id);
+    if(e.track.kind=='video'){t.classList.add('vid');if(s.getAudioTracks().length==0||s.id.length)t.dataset.v=1;t.classList.toggle('big',s.getVideoTracks().length>0&&!!t.dataset.tela)}
+    s.onremovetrack=()=>{if(!s.getTracks().length)t.remove();else if(!s.getVideoTracks().length){t.classList.remove('vid','big')}};
+    e.track.onended=()=>{};};
+  return st;
+}
+async function recebeSig(de,{d,c}){
+  if(!salaAtual)return; const st=pcs[de]||criaPC(de),pc=st.pc;
+  try{
+    if(d){const colisao=d.type=='offer'&&(st.fazendo||pc.signalingState!='stable');
+      st.ignora=!st.educado&&colisao;if(st.ignora)return;
+      await pc.setRemoteDescription(d);
+      if(d.type=='offer'){await pc.setLocalDescription();sig(de,{d:pc.localDescription})}}
+    else if(c){try{await pc.addIceCandidate(c)}catch(e){if(!st.ignora)throw e}}
+  }catch(e){console.warn(e)}
+}
+function fecha(id){pcs[id]?.pc.close();delete pcs[id];delete senders[id];
+  document.querySelectorAll(`[data-dono="${id}"]`).forEach(t=>t.remove())}
+function tile(key,nome,stream,mudo,dono){
+  let t=document.getElementById('t-'+key);
+  if(!t){t=document.createElement('div');t.className='tile';t.id='t-'+key;if(dono)t.dataset.dono=dono;
+    t.innerHTML=`<div class="av">${esc(nome[0]||'?').toUpperCase()}</div><video autoplay playsinline></video><span class="nm">${esc(nome)}</span>`;$('#tiles').append(t)}
+  const v=t.querySelector('video');v.muted=!!mudo;if(stream)v.srcObject=stream;return t}
+function limita(sd,t){ // teto de bitrate: poupa CPU, RAM e internet de todo mundo
+  if(t.kind!='video')return; t.contentHint=(t===tela?.getVideoTracks()[0])?'detail':'motion';
+  const max=t===tela?.getVideoTracks()[0]?1200000:250000;
+  setTimeout(async()=>{try{const p=sd.getParameters();if(!p.encodings?.length)p.encodings=[{}];p.encodings[0].maxBitrate=max;p.encodings[0].maxFramerate=t===tela?.getVideoTracks()[0]?20:15;await sd.setParameters(p)}catch{}},1200)}
+function addTrilha(stream,rotulo){ // envia stream local a todos os pares
+  Object.entries(pcs).forEach(([id,st])=>stream.getTracks().forEach(t=>{senders[id][t.id]=st.pc.addTrack(t,stream);limita(senders[id][t.id],t)}))}
+function tiraTrilha(stream){
+  Object.entries(pcs).forEach(([id,st])=>stream.getTracks().forEach(t=>{const s=senders[id][t.id];if(s){try{st.pc.removeTrack(s)}catch{}delete senders[id][t.id]}}));
+  stream.getTracks().forEach(t=>t.stop())}
+
+function alternaMic(){const t=mic?.getAudioTracks()[0];if(!t)return;t.enabled=!t.enabled;
+  for(const b of ['#bMic','#cbMic']){$(b).classList.toggle('off',!t.enabled);$(b).textContent=t.enabled?'Silenciar':'Ativar microfone'}}
+$('#bMic').onclick=$('#cbMic').onclick=alternaMic;
+$('#bCam').onclick=async()=>{
+  if(cam){tiraTrilha(cam);cam=null;document.getElementById('t-eu-cam')?.remove();$('#bCam').classList.remove('live');return}
+  try{cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:320},height:{ideal:240},frameRate:{ideal:15,max:15}}})}catch{return alert('Não consegui abrir a câmera.')}
+  const t=tile('eu-cam','Você (câmera)',cam,true);t.classList.add('vid');addTrilha(cam);$('#bCam').classList.add('live')};
+$('#bTela').onclick=async()=>{
+  if(tela){pararTela();return}
+  try{const r=RES();let au=true;if(window.hfm){const e=await escolheFonte();if(!e)return;au=e.audio}tela=await navigator.mediaDevices.getDisplayMedia({video:{height:{ideal:r.h},frameRate:{ideal:r.f}},audio:au})}catch{return}
+  const t=tile('eu-tela','Sua tela',tela,true);t.classList.add('vid','big');
+  addTrilha(tela);setTimeout(aplicaRes,1500);$('#bTela').classList.add('live');$('#bTela').textContent='Parar transmissão';
+  tela.getVideoTracks()[0].onended=pararTela};
+function pararTela(){if(!tela)return;tiraTrilha(tela);tela=null;document.getElementById('t-eu-tela')?.remove();
+  $('#bTela').classList.remove('live');$('#bTela').textContent='Compartilhar tela'}
+const RES=()=>{const h=+$('#res').value,f=+$('#fps').value;return{h,f,b:Math.min(8e6,Math.max(3e5,h*h*16/9*f*0.1))}};
+function aplicaRes(){const v=tela?.getVideoTracks()[0];if(!v)return;const r=RES();
+  v.applyConstraints({height:{ideal:r.h},frameRate:{ideal:r.f}}).catch(()=>{});
+  Object.values(senders).forEach(o=>{const s=o[v.id];if(!s)return;const p=s.getParameters();if(!p.encodings||!p.encodings.length)p.encodings=[{}];
+    p.encodings[0].maxBitrate=r.b;s.setParameters(p).catch(()=>{})})}
+$('#res').onchange=$('#fps').onchange=aplicaRes;
+async function escolheFonte(){const fs=await hfm.fontes();return new Promise(ok=>{const d=document.createElement('div');
+ d.style.cssText='position:fixed;inset:0;background:#000b;z-index:20;display:grid;place-items:center;overflow:auto;padding:16px';
+ d.innerHTML='<div style="background:var(--p1);border-radius:14px;padding:16px;max-width:760px;width:100%"><b>O que você quer transmitir?</b><div id="fg" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:12px 0"></div><label><input type="checkbox" id="fa" style="width:auto"> Incluir áudio do computador</label><div style="color:var(--mt);font-size:13px;margin-top:4px">Com o áudio ligado, os amigos podem ouvir a própria voz em eco. Ligue só se precisar.</div><button id="fc" style="margin-top:10px">Cancelar</button></div>';
+ fs.forEach(f=>{const b=document.createElement('button');b.style.cssText='padding:6px;text-align:left';
+  b.innerHTML='<img src="'+f.thumb+'" style="width:100%;border-radius:6px"><div style="font-size:12px;margin-top:4px">'+esc(f.name)+'</div>';
+  b.onclick=()=>{const a=d.querySelector('#fa').checked;hfm.escolher(f.id,a);d.remove();ok({audio:a})};d.querySelector('#fg').append(b)});
+ d.querySelector('#fc').onclick=()=>{d.remove();ok(null)};document.body.append(d)})}
+$('#bSair').onclick=sair;
+
+// Vídeo de tela remoto: tile grande quando o stream tem vídeo e não é a câmera (resolução alta)
+new MutationObserver(()=>document.querySelectorAll('.tile.vid video').forEach(v=>{
+  v.onresize=()=>v.parentElement.classList.toggle('big',v.videoWidth>900&&!v.parentElement.id.startsWith('t-eu-cam'))}))
+ .observe($('#tiles'),{childList:true});
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
